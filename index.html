@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SiTernak Layer - Manajemen Kandang Ayam Petelur</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { background-color: #F4F1EA; color: #2D2A26; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    .sidebar { background-color: #1B4332; color: #F4F1EA; }
+    .menu-item { transition: 0.2s; border-left: 4px solid transparent; }
+    .menu-item:hover, .menu-active { background-color: #2D6A4F; border-left: 4px solid #D4A373; }
+    .card-classic { background: #FFFFFF; border: 1px solid #E2DDD3; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    table th { background-color: #F0ECE1; color: #1B4332; font-weight: 700; text-transform: uppercase; font-size: 0.72rem; }
+  </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+  <!-- SIDEBAR 10 MENU KLASIK -->
+  <aside class="sidebar w-64 flex-shrink-0 flex flex-col overflow-y-auto">
+    <div class="p-5 border-b border-green-800">
+      <h1 id="brand-name" class="text-xl font-bold tracking-wide text-amber-200"><i class="fa-solid fa-egg mr-2"></i>SiTernak Layer</h1>
+      <p class="text-xs text-green-200 mt-1">Manajemen Kandang Terpadu</p>
+    </div>
+    <nav class="flex-1 py-3 text-sm space-y-0.5">
+      <a href="#" onclick="showPage('dashboard', this)" class="menu-item menu-active flex items-center px-5 py-2.5"><i class="fa-solid fa-chart-pie w-6"></i> 1. Dashboard Utama</a>
+      <a href="#" onclick="showPage('kandang', this)" class="menu-item flex items-center px-5 py-2.5"><i class="fa-solid fa-house-chimney w-6"></i> 2. Kandang & Flock</a>
+      <a href="#" onclick="showPage('produksi', this)" class="menu-item flex items-center px-5 py-2.5"><i class="fa-solid fa-egg w-6"></i> 3. Produksi Telur</a>
+      <a href="#" onclick="showPage('pakan', this)" class="menu-item flex items-center px-5 py-2.5"><i class="fa-solid fa-wheat-awn w-6"></i> 4. Pakan & FCR</a>
+      <a href="#" onclick="showPage('kesehatan', this)" class="menu-item flex items-center px-5 py-2.5"><i class="fa-solid fa-syringe w-6"></i> 5. Kesehatan & Vaksin</a>
+      <a href="#" onclick="showPage('penjualan', this)" class="menu-item flex items-center px-5 py-2.5"><i class="fa-solid fa-cart-shopping w-6"></i> 6. Penjualan & Distribusi</a>
+      <a href="#" onclick="showPage('inventaris', this)" class="menu-item flex items-center px-5 py-2.5"><i class="fa-solid fa-boxes-stacked w-6"></i> 7. Inventaris Gudang</a>
+      <a href="#" onclick="showPage('keuangan', this)" class="menu-item flex items-center px-5 py-2.5"><i class="fa-solid fa-wallet w-6"></i> 8. Keuangan & Kas</a>
+      <a href="#" onclick="showPage('laporan', this)" class="menu-item flex items-center px-5 py-2.5"><i class="fa-solid fa-file-invoice w-6"></i> 9. Laporan & Analitik</a>
+      <a href="#" onclick="showPage('pengaturan', this)" class="menu-item flex items-center px-5 py-2.5"><i class="fa-solid fa-gear w-6"></i> 10. Pengaturan</a>
+    </nav>
+  </aside>
+
+  <!-- KONTEN UTAMA -->
+  <main class="flex-1 flex flex-col overflow-y-auto p-6">
+    <header class="flex justify-between items-center mb-5 pb-3 border-b border-stone-300">
+      <div>
+        <h2 id="page-title" class="text-2xl font-bold text-stone-800">1. Dashboard Utama</h2>
+        <p id="status-koneksi" class="text-xs text-stone-500">Menunggu sinkronisasi data...</p>
+      </div>
+      <button onclick="loadAllData()" class="bg-emerald-800 hover:bg-emerald-700 text-white px-4 py-2 rounded text-sm shadow flex items-center">
+        <i class="fa-solid fa-rotate mr-2"></i> Sinkron Data
+      </button>
+    </header>
+
+    <!-- 1. DASHBOARD -->
+    <section id="page-dashboard" class="page-section space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <div class="card-classic p-4 border-l-4 border-l-emerald-700"><p class="text-xs text-stone-500 font-bold">POPULASI AKTIF</p><h3 id="kpi-populasi" class="text-xl font-bold mt-1">0</h3></div>
+        <div class="card-classic p-4 border-l-4 border-l-amber-600"><p class="text-xs text-stone-500 font-bold">RATA-RATA HDP</p><h3 id="kpi-hdp" class="text-xl font-bold mt-1">0%</h3></div>
+        <div class="card-classic p-4 border-l-4 border-l-orange-700"><p class="text-xs text-stone-500 font-bold">RATA-RATA FCR</p><h3 id="kpi-fcr" class="text-xl font-bold mt-1">0</h3></div>
+        <div class="card-classic p-4 border-l-4 border-l-sky-700"><p class="text-xs text-stone-500 font-bold">TOTAL TELUR</p><h3 id="kpi-telur" class="text-xl font-bold mt-1">0 Kg</h3></div>
+        <div class="card-classic p-4 border-l-4 border-l-rose-700"><p class="text-xs text-stone-500 font-bold">SALDO KAS</p><h3 id="kpi-kas" class="text-xl font-bold mt-1">Rp 0</h3></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="card-classic p-4 lg:col-span-2">
+          <h4 class="font-bold text-stone-700 mb-2">Tren Produksi Telur (Kg) - 14 Entri Terakhir</h4>
+          <canvas id="chartProduksi" height="105"></canvas>
+        </div>
+        <div class="card-classic p-4">
+          <h4 class="font-bold text-stone-700 mb-2">Arus Kas (Masuk vs Keluar)</h4>
+          <canvas id="chartKeuangan" height="180"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. KANDANG & FLOCK -->
+    <section id="page-kandang" class="page-section hidden space-y-5">
+      <div class="card-classic p-5">
+        <h4 class="font-bold mb-3 text-emerald-900">Tambah Kandang Baru</h4>
+        <form onsubmit="submitForm(event, 'Kandang')" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+          <input name="ID_Kandang" placeholder="ID (mis: K-02)" required class="border rounded p-2">
+          <input name="Nama_Kandang" placeholder="Nama Kandang" required class="border rounded p-2">
+          <input name="Kapasitas" type="number" placeholder="Kapasitas" required class="border rounded p-2">
+          <input name="Strain" placeholder="Strain (Lohmann/Isa)" required class="border rounded p-2">
+          <input name="Tgl_ChickIn" type="date" required class="border rounded p-2">
+          <input name="Populasi_Awal" type="number" placeholder="Populasi Awal" required class="border rounded p-2">
+          <select name="Status" class="border rounded p-2"><option>Aktif</option><option>Istirahat</option><option>Afkir</option></select>
+          <button type="submit" class="bg-emerald-800 text-white rounded p-2 font-semibold hover:bg-emerald-700">Simpan Kandang</button>
+        </form>
+      </div>
+      <div class="card-classic p-4 overflow-x-auto"><table class="w-full text-sm text-left" id="tbl-Kandang"></table></div>
+    </section>
+
+    <!-- 3. PRODUKSI TELUR -->
+    <section id="page-produksi" class="page-section hidden space-y-5">
+      <div class="card-classic p-5">
+        <h4 class="font-bold mb-1 text-emerald-900">Input Produksi Telur Harian</h4>
+        <p class="text-xs text-stone-500 mb-3">*HDP (%) akan dihitung otomatis oleh Google Apps Script berdasarkan Populasi Aktif kandang.</p>
+        <form onsubmit="submitForm(event, 'Produksi')" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+          <input name="Tanggal" type="date" required class="border rounded p-2">
+          <input name="ID_Kandang" placeholder="ID Kandang (mis: K-01)" required class="border rounded p-2">
+          <input name="Telur_Bagus" type="number" placeholder="Telur Bagus (Butir)" required class="border rounded p-2">
+          <input name="Telur_Retak" type="number" placeholder="Telur Retak (Butir)" value="0" class="border rounded p-2">
+          <input name="Total_Kg" type="number" step="0.1" placeholder="Berat Total (Kg)" required class="border rounded p-2">
+          <input name="Catatan" placeholder="Catatan (Opsional)" class="border rounded p-2 md:col-span-2">
+          <button type="submit" class="bg-amber-700 text-white rounded p-2 font-semibold hover:bg-amber-600">Simpan Produksi</button>
+        </form>
+      </div>
+      <div class="card-classic p-4 overflow-x-auto"><table class="w-full text-sm text-left" id="tbl-Produksi"></table></div>
+    </section>
+
+    <!-- 4. PAKAN & FCR -->
+    <section id="page-pakan" class="page-section hidden space-y-5">
+      <div class="card-classic p-5">
+        <h4 class="font-bold mb-1 text-emerald-900">Input Pemakaian Pakan</h4>
+        <p class="text-xs text-stone-500 mb-3">*Konsumsi (gram/ekor) dan FCR dihitung otomatis oleh backend dari data produksi tanggal yang sama.</p>
+        <form onsubmit="submitForm(event, 'Pakan')" class="grid grid-cols-1 md:grid-cols-5 gap-3 text-sm">
+          <input name="Tanggal" type="date" required class="border rounded p-2">
+          <input name="ID_Kandang" placeholder="ID Kandang (mis: K-01)" required class="border rounded p-2">
+          <input name="Jenis_Pakan" placeholder="Jenis Pakan (Layer/Konsentrat)" required class="border rounded p-2">
+          <input name="Jumlah_Kg" type="number" step="0.1" placeholder="Jumlah (Kg)" required class="border rounded p-2">
+          <button type="submit" class="bg-emerald-800 text-white rounded p-2 font-semibold hover:bg-emerald-700">Simpan Pakan</button>
+        </form>
+      </div>
+      <div class="card-classic p-4 overflow-x-auto"><table class="w-full text-sm text-left" id="tbl-Pakan"></table></div>
+    </section>
+
+    <!-- 5. KESEHATAN & VAKSIN -->
+    <section id="page-kesehatan" class="page-section hidden space-y-5">
+      <div class="card-classic p-5">
+        <h4 class="font-bold mb-1 text-emerald-900">Catatan Kesehatan, Vaksin & Mortalitas</h4>
+        <p class="text-xs text-stone-500 mb-3">*Input kematian/afkir akan otomatis mengurangi Populasi Aktif di sheet Kandang.</p>
+        <form onsubmit="submitForm(event, 'Kesehatan')" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+          <input name="Tanggal" type="date" required class="border rounded p-2">
+          <input name="ID_Kandang" placeholder="ID Kandang" required class="border rounded p-2">
+          <input name="Mati_Ekor" type="number" placeholder="Mati (Ekor)" value="0" class="border rounded p-2">
+          <input name="Afkir_Ekor" type="number" placeholder="Afkir (Ekor)" value="0" class="border rounded p-2">
+          <input name="Tindakan_Vaksin" placeholder="Vaksin / Tindakan" class="border rounded p-2">
+          <input name="Obat" placeholder="Obat / Vitamin" class="border rounded p-2">
+          <input name="Keterangan" placeholder="Keterangan" class="border rounded p-2">
+          <button type="submit" class="bg-rose-800 text-white rounded p-2 font-semibold hover:bg-rose-700">Simpan Catatan</button>
+        </form>
+      </div>
+      <div class="card-classic p-4 overflow-x-auto"><table class="w-full text-sm text-left" id="tbl-Kesehatan"></table></div>
+    </section>
+
+    <!-- 6. PENJUALAN -->
+    <section id="page-penjualan" class="page-section hidden space-y-5">
+      <div class="card-classic p-5">
+        <h4 class="font-bold mb-1 text-emerald-900">Input Penjualan Telur</h4>
+        <p class="text-xs text-stone-500 mb-3">*Jika status "Lunas", backend otomatis mencatat ke buku Keuangan (Kas Masuk).</p>
+        <form onsubmit="submitForm(event, 'Penjualan')" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+          <input name="Tanggal" type="date" required class="border rounded p-2">
+          <input name="Nama_Pembeli" placeholder="Nama Pembeli / Agen" required class="border rounded p-2">
+          <input name="Jumlah_Kg" type="number" step="0.1" placeholder="Jumlah (Kg)" required class="border rounded p-2">
+          <input name="Harga_Per_Kg" type="number" placeholder="Harga per Kg (Rp)" required class="border rounded p-2">
+          <select name="Status_Bayar" class="border rounded p-2"><option>Lunas</option><option>Tempo</option></select>
+          <button type="submit" class="bg-emerald-800 text-white rounded p-2 font-semibold hover:bg-emerald-700">Simpan Penjualan</button>
+        </form>
+      </div>
+      <div class="card-classic p-4 overflow-x-auto"><table class="w-full text-sm text-left" id="tbl-Penjualan"></table></div>
+    </section>
+
+    <!-- 7. INVENTARIS -->
+    <section id="page-inventaris" class="page-section hidden space-y-5">
+      <div class="card-classic p-5">
+        <h4 class="font-bold mb-3 text-emerald-900">Tambah / Update Barang Gudang</h4>
+        <form onsubmit="submitForm(event, 'Inventaris')" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+          <input name="Nama_Barang" placeholder="Nama Barang" required class="border rounded p-2">
+          <select name="Kategori" class="border rounded p-2"><option>Pakan</option><option>Obat/Vaksin</option><option>Egg Tray</option><option>Lainnya</option></select>
+          <input name="Stok" type="number" placeholder="Jumlah Stok" required class="border rounded p-2">
+          <input name="Satuan" placeholder="Satuan (Kg/Zak/Botol)" required class="border rounded p-2">
+          <input name="Batas_Min" type="number" placeholder="Batas Minimum" required class="border rounded p-2">
+          <input name="Harga_Satuan" type="number" placeholder="Harga Satuan (Rp)" required class="border rounded p-2">
+          <button type="submit" class="bg-emerald-800 text-white rounded p-2 font-semibold hover:bg-emerald-700 md:col-span-2">Simpan Barang</button>
+        </form>
+      </div>
+      <div class="card-classic p-4 overflow-x-auto"><table class="w-full text-sm text-left" id="tbl-Inventaris"></table></div>
+    </section>
+
+    <!-- 8. KEUANGAN -->
+    <section id="page-keuangan" class="page-section hidden space-y-5">
+      <div class="card-classic p-5">
+        <h4 class="font-bold mb-3 text-emerald-900">Catat Transaksi Kas</h4>
+        <form onsubmit="submitForm(event, 'Keuangan')" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+          <input name="Tanggal" type="date" required class="border rounded p-2">
+          <select name="Tipe" class="border rounded p-2"><option>Masuk</option><option>Keluar</option></select>
+          <input name="Kategori" placeholder="Kategori (Pakan/Listrik/Gaji)" required class="border rounded p-2">
+          <input name="Deskripsi" placeholder="Deskripsi Transaksi" required class="border rounded p-2 md:col-span-2">
+          <input name="Nominal_Rp" type="number" placeholder="Nominal (Rp)" required class="border rounded p-2">
+          <button type="submit" class="bg-emerald-800 text-white rounded p-2 font-semibold hover:bg-emerald-700 md:col-span-3">Simpan Transaksi Kas</button>
+        </form>
+      </div>
+      <div class="card-classic p-4 overflow-x-auto"><table class="w-full text-sm text-left" id="tbl-Keuangan"></table></div>
+    </section>
+
+    <!-- 9. LAPORAN & ANALITIK -->
+    <section id="page-laporan" class="page-section hidden space-y-5">
+      <div class="card-classic p-5 flex justify-between items-center">
+        <div>
+          <h4 class="font-bold text-emerald-900">Export Laporan Ringkas (CSV)</h4>
+          <p class="text-xs text-stone-500">Unduh data tabel langsung dari browser tanpa perlu membuka Google Sheet.</p>
+        </div>
+        <div class="space-x-2 text-sm">
+          <button onclick="exportCSV('Produksi')" class="bg-emerald-800 text-white px-3 py-2 rounded">Export Produksi</button>
+          <button onclick="exportCSV('Pakan')" class="bg-amber-700 text-white px-3 py-2 rounded">Export Pakan</button>
+          <button onclick="exportCSV('Keuangan')" class="bg-sky-800 text-white px-3 py-2 rounded">Export Keuangan</button>
+        </div>
+      </div>
+      <div id="laporan-ringkasan" class="card-classic p-5 text-sm"></div>
+    </section>
+
+    <!-- 10. PENGATURAN -->
+    <section id="page-pengaturan" class="page-section hidden space-y-5">
+      <div class="card-classic p-5 space-y-4 text-sm">
+        <h4 class="font-bold text-emerald-900 text-base">Konfigurasi Koneksi API</h4>
+        <div>
+          <label class="block font-semibold mb-1">URL Web App Google Apps Script</label>
+          <input id="setting-api-url" type="text" class="w-full border rounded p-2" placeholder="https://script.google.com/macros/s/.../exec">
+          <button onclick="saveApiUrl()" class="mt-2 bg-emerald-800 text-white px-4 py-2 rounded">Simpan URL API di Browser</button>
+        </div>
+        <hr>
+        <h4 class="font-bold text-emerald-900 text-base">Pengaturan Peternakan (Sheet)</h4>
+        <form onsubmit="submitSetting(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <select name="Kunci" class="border rounded p-2">
+            <option value="Nama_Peternakan">Nama_Peternakan</option>
+            <option value="Target_HDP">Target_HDP</option>
+            <option value="Target_FCR">Target_FCR</option>
+          </select>
+          <input name="Nilai" placeholder="Nilai baru" required class="border rounded p-2">
+          <button type="submit" class="bg-amber-700 text-white rounded p-2 font-semibold">Update ke Sheet</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // URL default disimpan di localStorage agar mudah diganti lewat Menu 10
+    let API_URL = localStorage.getItem("siternak_api_url") || "https://script.google.com/macros/s/AKfycbwU5dcHyeN9p1ULmoWRRHJhSRyzLTKSaazZTfru7zPmSJ84mBuF9MPFTzEVxzwN_Cca/exec";
+    let DB = {};
+    let chartProd = null, chartKas = null;
+
+    function showPage(page, el) {
+      document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('menu-active'));
+      el.classList.add('menu-active');
+      document.getElementById('page-title').innerText = el.innerText.trim();
+      document.querySelectorAll('.page-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('page-' + page).classList.remove('hidden');
+    }
+
+    function saveApiUrl() {
+      const val = document.getElementById('setting-api-url').value.trim();
+      if (!val) return alert("URL tidak boleh kosong");
+      localStorage.setItem("siternak_api_url", val);
+      API_URL = val;
+      alert("URL API tersimpan! Memuat ulang data...");
+      loadAllData();
+    }
+
+    async function loadAllData() {
+      document.getElementById('setting-api-url').value = API_URL;
+      if (API_URL.includes("GANTI_DENGAN_ID")) {
+        document.getElementById('status-koneksi').innerText = "Mode Demo (Isi URL API di Menu 10 Pengaturan)";
+        renderDemo();
+        return;
+      }
+      document.getElementById('status-koneksi').innerText = "Menyinkronkan dengan Google Sheets...";
+      try {
+        const res = await fetch(`${API_URL}?action=getAllData`);
+        const json = await res.json();
+        if (json.status === "success") {
+          DB = json;
+          document.getElementById('status-koneksi').innerText = "Terhubung • Terakhir diperbarui: " + new Date().toLocaleTimeString('id-ID');
+          renderAll();
+        }
+      } catch (err) {
+        document.getElementById('status-koneksi').innerText = "Gagal terhubung ke API.";
+        console.error(err);
+      }
+    }
+
+    function renderAll() {
+      const kpi = DB.dashboard.kpi;
+      document.getElementById('kpi-populasi').innerText = kpi.totalPopulasi.toLocaleString('id-ID') + " Ekor";
+      document.getElementById('kpi-hdp').innerText = kpi.avgHDP + "%";
+      document.getElementById('kpi-fcr').innerText = kpi.avgFCR;
+      document.getElementById('kpi-telur').innerText = kpi.totalTelurKg + " Kg";
+      document.getElementById('kpi-kas').innerText = "Rp " + kpi.saldoKas.toLocaleString('id-ID');
+
+      // Render Nama Peternakan dari Pengaturan
+      const nama = (DB.Pengaturan || []).find(p => p.Kunci === "Nama_Peternakan");
+      if (nama) document.getElementById('brand-name').innerHTML = `<i class="fa-solid fa-egg mr-2"></i>${nama.Nilai}`;
+
+      // Render Tabel-tabel
+      ["Kandang", "Produksi", "Pakan", "Kesehatan", "Penjualan", "Inventaris", "Keuangan"].forEach(name => {
+        renderTable("tbl-" + name, DB[name] || []);
+      });
+
+      // Render Charts
+      const pLabels = (DB.dashboard.chartProduksi || []).map(d => String(d.Tanggal).slice(0, 10));
+      const pValues = (DB.dashboard.chartProduksi || []).map(d => Number(d.Total_Kg));
+      renderCharts(pLabels, pValues, kpi.pemasukan, kpi.pengeluaran);
+
+      // Ringkasan Laporan
+      document.getElementById('laporan-ringkasan').innerHTML = `
+        <p><strong>Total Pemasukan:</strong> Rp ${kpi.pemasukan.toLocaleString('id-ID')}</p>
+        <p><strong>Total Pengeluaran:</strong> Rp ${kpi.pengeluaran.toLocaleString('id-ID')}</p>
+        <p><strong>Laba Bersih / Saldo:</strong> Rp ${kpi.saldoKas.toLocaleString('id-ID')}</p>
+      `;
+    }
+
+    function renderTable(tableId, rows) {
+      const tbl = document.getElementById(tableId);
+      if (!rows.length) {
+        tbl.innerHTML = `<tr><td class="p-4 text-center text-stone-400">Belum ada data.</td></tr>`;
+        return;
+      }
+      const cols = Object.keys(rows[0]);
+      let html = `<thead><tr>${cols.map(c => `<th class="p-2 border-b text-left">${c}</th>`).join('')}</tr></thead><tbody>`;
+      rows.slice().reverse().forEach(r => {
+        html += `<tr class="hover:bg-stone-50 border-b">${cols.map(c => `<td class="p-2">${String(r[c]).slice(0, 25)}</td>`).join('')}</tr>`;
+      });
+      html += `</tbody>`;
+      tbl.innerHTML = html;
+    }
+
+    function renderCharts(pLabels, pValues, masuk, keluar) {
+      const ctx1 = document.getElementById('chartProduksi').getContext('2d');
+      if (chartProd) chartProd.destroy();
+      chartProd = new Chart(ctx1, {
+        type: 'line',
+        data: { labels: pLabels, datasets: [{ label: 'Telur (Kg)', data: pValues, borderColor: '#1B4332', backgroundColor: 'rgba(27,67,50,0.15)', fill: true, tension: 0.3 }] }
+      });
+
+      const ctx2 = document.getElementById('chartKeuangan').getContext('2d');
+      if (chartKas) chartKas.destroy();
+      chartKas = new Chart(ctx2, {
+        type: 'doughnut',
+        data: { labels: ['Pemasukan', 'Pengeluaran'], datasets: [{ data: [masuk, keluar], backgroundColor: ['#1B4332', '#B45309'] }] }
+      });
+    }
+
+    function renderDemo() {
+      renderCharts(["01/01","02/01","03/01","04/01"], [45, 48, 46, 51], 12500000, 8200000);
+    }
+
+    async function submitForm(e, sheetName) {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const id = sheetName.slice(0, 3).toUpperCase() + "-" + Date.now();
+      let row = [];
+
+      if (sheetName === "Kandang") row = [f.get("ID_Kandang"), f.get("Nama_Kandang"), Number(f.get("Kapasitas")), f.get("Strain"), f.get("Tgl_ChickIn"), Number(f.get("Populasi_Awal")), Number(f.get("Populasi_Awal")), f.get("Status")];
+      else if (sheetName === "Produksi") row = [id, f.get("Tanggal"), f.get("ID_Kandang"), Number(f.get("Telur_Bagus")), Number(f.get("Telur_Retak")), Number(f.get("Total_Kg")), 0, f.get("Catatan")];
+      else if (sheetName === "Pakan") row = [id, f.get("Tanggal"), f.get("ID_Kandang"), f.get("Jenis_Pakan"), Number(f.get("Jumlah_Kg")), 0, 0];
+      else if (sheetName === "Kesehatan") row = [id, f.get("Tanggal"), f.get("ID_Kandang"), Number(f.get("Mati_Ekor")), Number(f.get("Afkir_Ekor")), f.get("Tindakan_Vaksin"), f.get("Obat"), f.get("Keterangan")];
+      else if (sheetName === "Penjualan") row = [id, f.get("Tanggal"), f.get("Nama_Pembeli"), Number(f.get("Jumlah_Kg")), Number(f.get("Harga_Per_Kg")), 0, f.get("Status_Bayar")];
+      else if (sheetName === "Inventaris") row = [id, f.get("Nama_Barang"), f.get("Kategori"), Number(f.get("Stok")), f.get("Satuan"), Number(f.get("Batas_Min")), Number(f.get("Harga_Satuan"))];
+      else if (sheetName === "Keuangan") row = [id, f.get("Tanggal"), f.get("Tipe"), f.get("Kategori"), f.get("Deskripsi"), Number(f.get("Nominal_Rp"))];
+
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ sheet: sheetName, row }) });
+      const json = await res.json();
+      alert(json.message);
+      e.target.reset();
+      loadAllData();
+    }
+
+    async function submitSetting(e) {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ sheet: "Pengaturan", row: [f.get("Kunci"), f.get("Nilai")] }) });
+      const json = await res.json();
+      alert(json.message);
+      loadAllData();
+    }
+
+    function exportCSV(sheetName) {
+      const rows = DB[sheetName] || [];
+      if (!rows.length) return alert("Data kosong!");
+      const cols = Object.keys(rows[0]);
+      let csv = cols.join(",") + "\n" + rows.map(r => cols.map(c => `"${String(r[c]).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Laporan_${sheetName}.csv`;
+      a.click();
+    }
+
+    window.onload = loadAllData;
+  </script>
+</body>
+</html>
